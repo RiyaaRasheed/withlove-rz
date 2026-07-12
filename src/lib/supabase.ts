@@ -10,7 +10,7 @@ export const supabase = createClient(url, key, {
 export type Invitee = {
   id: string;
   name: string;
-  slug: string;
+  slug: string | null;
   phone: string | null;
   rsvp: "pending" | "attending" | "declined";
   guest_count: number;

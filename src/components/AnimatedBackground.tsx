@@ -1,6 +1,6 @@
 export function AnimatedBackground() {
   return (
-    <div className="fixed inset-0 -z-10 overflow-hidden pointer-events-none" style={{ background: "#F8F1E7" }}>
+    <div className="fixed inset-0 overflow-hidden pointer-events-none" style={{ zIndex: 0, background: "#F8F1E7" }}>
       {/* Soft radial gold glows */}
       <div
         className="absolute inset-0"
@@ -11,7 +11,7 @@ export function AnimatedBackground() {
       />
       {/* Islamic geometric pattern - very subtle */}
       <svg
-        className="absolute inset-0 w-full h-full opacity-[0.04]"
+        className="absolute inset-0 w-full h-full opacity-[0.05]"
         xmlns="http://www.w3.org/2000/svg"
       >
         <defs>

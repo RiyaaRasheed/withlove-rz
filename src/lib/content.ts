@@ -1,13 +1,13 @@
 export const CONTENT = {
   eventType: "Nikah Ceremony",
-  hosts: "Mr. & Mrs. Hassan Rasheed",
-  honoree1: { name: "Dr. Reema", sub: "D/O K.H Rasheed & Bushra Rasheed" },
-  honoree2: { name: "Dr. Zafeer", sub: "S/O MP Abdul Hameed & Kadeeja Abdul Hameed" },
+  hosts: "Mr. & Mrs. K.H. Rasheed",
+  honoree1: { name: "Dr. Reema Rasheed", sub: "D/O K.H Rasheed & Bushra Rasheed" },
+  honoree2: { name: "Dr. Zafeer Abdul Hameed", sub: "S/O MP Abdul Hameed & Kadeeja Abdul Hameed" },
   connector: "&",
   openingArabic: "بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيْمِ",
   openingTranslation:
     "In the name of Almighty Allah, The Most Gracious, The Most Merciful",
-  body: "With the blessings of Almighty Allah, Mr. & Mrs. Hassan Rasheed cordially invite you and your family to grace the joyous Nikah ceremony of their beloved daughter and seek your prayers and presence as we celebrate this blessed union.",
+  body: "With the blessings of Almighty Allah, Mr. & Mrs. K.H. Rasheed cordially invite you and your family to grace the joyous Nikah ceremony of their beloved daughter and seek your prayers and presence as we celebrate this blessed union.",
   culturalPhrase: "بِسْمِ اللهِ",
   event: {
     label: "Nikah Ceremony",
@@ -26,18 +26,6 @@ export const CONTENT = {
   closingScript: "آمين",
   footerTagline: "Your Presence & Duas Are Our Greatest Blessings",
 };
-
-export function buildWhatsAppMessage(guestName: string, guestLink: string) {
-  return `Assalamu Alaikum ${guestName}!
-
-With the blessings of Almighty Allah, Mr. & Mrs. K.H. Rasheed warmly invite you and your family to the Nikah Ceremony of Dr. Reema Rasheed & Dr. Zafeer Abdul Hameed on Saturday, 8th August 2026 at 11:30 AM at Paradise International Convention Center, Koppam, Kerala.
-
-Your prayers and gracious presence would mean a great deal to us.
-
-View your personal invitation here:
-
-${guestLink}`;
-}
 
 export function slugify(name: string) {
   return name
