@@ -21,7 +21,6 @@ export function Overview({ invitees }: { invitees: Invitee[] }) {
   const total = invitees.length;
   const attending = invitees.filter((i) => i.rsvp === "attending").length;
   const declined = invitees.filter((i) => i.rsvp === "declined").length;
-  const pending = invitees.filter((i) => i.rsvp === "pending").length;
   const guests = invitees.reduce((s, i) => s + (i.rsvp === "attending" ? i.guest_count : 0), 0);
 
   const pct = (n: number) => (total ? (n / total) * 100 : 0);
@@ -32,12 +31,11 @@ export function Overview({ invitees }: { invitees: Invitee[] }) {
 
   return (
     <div>
-      <div className="grid gap-4 grid-cols-2 lg:grid-cols-5">
-        <StatCard label="TOTAL INVITED" value={total} color="#2B0306" />
-        <StatCard label="ATTENDING" value={attending} color="#2E7D32" />
-        <StatCard label="DECLINED" value={declined} color="#B00020" />
-        <StatCard label="PENDING" value={pending} color="#B8860B" />
-        <StatCard label="TOTAL GUESTS" value={guests} color="#C9A35A" />
+      <div className="grid gap-4 grid-cols-2 lg:grid-cols-4">
+        <StatCard label="TOTAL RESPONSES" value={total} color="#2B0306" />
+        <StatCard label="TOTAL ATTENDING" value={attending} color="#2E7D32" />
+        <StatCard label="TOTAL DECLINED" value={declined} color="#B00020" />
+        <StatCard label="TOTAL GUEST COUNT" value={guests} color="#C9A35A" />
       </div>
 
       <div className="mt-8 luxe-card">
@@ -61,17 +59,10 @@ export function Overview({ invitees }: { invitees: Invitee[] }) {
               transition={{ duration: 1, delay: 0.2 }}
               style={{ background: "#B00020" }}
             />
-            <motion.div
-              initial={{ width: 0 }}
-              animate={{ width: `${pct(pending)}%` }}
-              transition={{ duration: 1, delay: 0.4 }}
-              style={{ background: "#B8860B" }}
-            />
           </div>
           <div className="mt-3 flex flex-wrap gap-4 font-label text-[11px]" style={{ color: "#2B1A14" }}>
             <span>● Attending {pct(attending).toFixed(0)}%</span>
             <span>● Declined {pct(declined).toFixed(0)}%</span>
-            <span>● Pending {pct(pending).toFixed(0)}%</span>
           </div>
         </div>
       </div>

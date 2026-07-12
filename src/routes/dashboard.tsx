@@ -4,13 +4,12 @@ import { supabase, type Invitee } from "../lib/supabase";
 import { CONTENT } from "../lib/content";
 import { Overview } from "../components/dashboard/Overview";
 import { AllInvitees } from "../components/dashboard/AllInvitees";
-import { AddImport } from "../components/dashboard/AddImport";
 
 export const Route = createFileRoute("/dashboard")({
   component: Dashboard,
 });
 
-type Tab = "overview" | "all" | "add";
+type Tab = "overview" | "all";
 
 function Dashboard() {
   const [invitees, setInvitees] = useState<Invitee[]>([]);
@@ -23,7 +22,7 @@ function Dashboard() {
     const { data, error } = await supabase
       .from("invitees")
       .select("*")
-      .order("created_at", { ascending: false });
+      .order("responded_at", { ascending: false, nullsFirst: false });
     if (error) setErr(error.message);
     else setInvitees((data as Invitee[]) || []);
     setLoading(false);
@@ -35,13 +34,11 @@ function Dashboard() {
 
   const tabs: { key: Tab; label: string }[] = [
     { key: "overview", label: "Overview" },
-    { key: "all", label: "All Invitees" },
-    { key: "add", label: "Add & Import" },
+    { key: "all", label: "Responses" },
   ];
 
   return (
     <div className="min-h-screen" style={{ background: "#F8F1E7" }}>
-      {/* Header */}
       <div className="dash-header px-6 py-6 flex flex-wrap justify-between items-center gap-3 border-b" style={{ borderColor: "rgba(201,163,90,0.3)" }}>
         <div>
           <p className="font-label text-[10px]" style={{ color: "#C9A35A", letterSpacing: "0.3em" }}>
@@ -61,7 +58,6 @@ function Dashboard() {
         </div>
       </div>
 
-      {/* Tabs */}
       <div className="px-4 sm:px-6 pt-6 max-w-6xl mx-auto">
         <div className="flex gap-2 flex-wrap border-b pb-1" style={{ borderColor: "rgba(201,163,90,0.3)" }}>
           {tabs.map((t) => (
@@ -92,7 +88,6 @@ function Dashboard() {
             <>
               {tab === "overview" && <Overview invitees={invitees} />}
               {tab === "all" && <AllInvitees invitees={invitees} refresh={load} />}
-              {tab === "add" && <AddImport refresh={load} />}
             </>
           )}
         </div>
