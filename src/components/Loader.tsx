@@ -19,7 +19,7 @@ export function Loader({ onDone }: { onDone: () => void }) {
   return (
     <motion.div
       className="fixed inset-0 z-[100] flex items-center justify-center px-4"
-      style={{ background: "#F8F1E7" }}
+      style={{ background: "#F8F1E7", pointerEvents: gone ? "none" : "auto" }}
       animate={{ opacity: gone ? 0 : 1 }}
       transition={{ duration: 0.6, ease: "easeInOut" }}
     >
