@@ -1,8 +1,9 @@
 import { useEffect, useRef } from "react";
 
 /**
- * Plays /khwabida.mp3 (local, in /public) after first user interaction.
- * Works on Android, iOS, and desktop. No visible controls.
+ * Plays /khwabida.mp3 (local, in /public) after the guest's FIRST interaction
+ * anywhere on the page — pointerdown, touchstart, or click on any area
+ * (hero, countdown, cards, empty space). Fully hidden, no controls.
  */
 export function BackgroundMusic() {
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -12,42 +13,51 @@ export function BackgroundMusic() {
     audio.loop = true;
     audio.preload = "auto";
     audio.setAttribute("playsinline", "");
-    // Some mobile browsers need a non-zero volume at play() time.
+    audio.crossOrigin = "anonymous";
     audio.volume = 0.55;
+    audio.load();
     audioRef.current = audio;
 
     let started = false;
 
-    const cleanupListeners = () => {
-      window.removeEventListener("pointerdown", start, true);
-      window.removeEventListener("touchstart", start, true);
-      window.removeEventListener("click", start, true);
-      window.removeEventListener("keydown", start, true);
+    const events: Array<keyof WindowEventMap> = [
+      "pointerdown",
+      "touchstart",
+      "click",
+      "keydown",
+    ];
+
+    const cleanup = () => {
+      events.forEach((ev) => {
+        window.removeEventListener(ev, start, true);
+        document.removeEventListener(ev, start as EventListener, true);
+      });
     };
 
-    // MUST be synchronous within the user gesture — no awaits before .play()
+    // MUST run synchronously inside the user gesture — no awaits before .play()
     function start() {
       if (started) return;
-      // Call play() immediately, inside the gesture context.
       const p = audio.play();
       if (p && typeof p.then === "function") {
         p.then(() => {
           started = true;
-          cleanupListeners();
+          cleanup();
         }).catch(() => {
-          // Playback rejected — keep listeners for next interaction.
+          // Playback rejected — keep listeners so the next tap retries.
         });
       } else {
         started = true;
-        cleanupListeners();
+        cleanup();
       }
     }
 
-    // Capture phase so nothing can stopPropagation before we hear it.
-    window.addEventListener("pointerdown", start, true);
-    window.addEventListener("touchstart", start, true);
-    window.addEventListener("click", start, true);
-    window.addEventListener("keydown", start, true);
+    // Attach on BOTH window and document in the capture phase so we fire on
+    // the very first interaction anywhere — before any child handler can
+    // stopPropagation, and regardless of overlays.
+    events.forEach((ev) => {
+      window.addEventListener(ev, start, true);
+      document.addEventListener(ev, start as EventListener, true);
+    });
 
     const onVis = () => {
       if (document.hidden) audio.pause();
@@ -56,7 +66,7 @@ export function BackgroundMusic() {
     document.addEventListener("visibilitychange", onVis);
 
     return () => {
-      cleanupListeners();
+      cleanup();
       document.removeEventListener("visibilitychange", onVis);
       audio.pause();
       audio.src = "";
