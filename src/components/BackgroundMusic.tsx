@@ -2,56 +2,61 @@ import { useEffect, useRef } from "react";
 
 /**
  * Plays /khwabida.mp3 (local, in /public) after first user interaction.
- * No visible controls. Fades volume in smoothly.
+ * Works on Android, iOS, and desktop. No visible controls.
  */
 export function BackgroundMusic() {
   const audioRef = useRef<HTMLAudioElement | null>(null);
-  const startedRef = useRef(false);
 
   useEffect(() => {
     const audio = new Audio("/khwabida.mp3");
     audio.loop = true;
     audio.preload = "auto";
-    audio.volume = 0;
+    audio.setAttribute("playsinline", "");
+    // Some mobile browsers need a non-zero volume at play() time.
+    audio.volume = 0.55;
     audioRef.current = audio;
 
-    const fadeIn = () => {
-      const target = 0.55;
-      const step = 0.02;
-      const iv = window.setInterval(() => {
-        if (!audioRef.current) return window.clearInterval(iv);
-        const next = Math.min(target, audioRef.current.volume + step);
-        audioRef.current.volume = next;
-        if (next >= target) window.clearInterval(iv);
-      }, 90);
+    let started = false;
+
+    const cleanupListeners = () => {
+      window.removeEventListener("pointerdown", start, true);
+      window.removeEventListener("touchstart", start, true);
+      window.removeEventListener("click", start, true);
+      window.removeEventListener("keydown", start, true);
     };
 
-    const start = () => {
-      if (startedRef.current) return;
-      startedRef.current = true;
-      audio.play().then(fadeIn).catch(() => {
-        // If autoplay fails silently, next interaction will retry
-        startedRef.current = false;
-      });
-      window.removeEventListener("pointerdown", start);
-      window.removeEventListener("keydown", start);
-      window.removeEventListener("touchstart", start);
-    };
+    // MUST be synchronous within the user gesture — no awaits before .play()
+    function start() {
+      if (started) return;
+      // Call play() immediately, inside the gesture context.
+      const p = audio.play();
+      if (p && typeof p.then === "function") {
+        p.then(() => {
+          started = true;
+          cleanupListeners();
+        }).catch(() => {
+          // Playback rejected — keep listeners for next interaction.
+        });
+      } else {
+        started = true;
+        cleanupListeners();
+      }
+    }
 
-    window.addEventListener("pointerdown", start, { once: false });
-    window.addEventListener("keydown", start, { once: false });
-    window.addEventListener("touchstart", start, { once: false });
+    // Capture phase so nothing can stopPropagation before we hear it.
+    window.addEventListener("pointerdown", start, true);
+    window.addEventListener("touchstart", start, true);
+    window.addEventListener("click", start, true);
+    window.addEventListener("keydown", start, true);
 
     const onVis = () => {
       if (document.hidden) audio.pause();
-      else if (startedRef.current) audio.play().catch(() => {});
+      else if (started) audio.play().catch(() => {});
     };
     document.addEventListener("visibilitychange", onVis);
 
     return () => {
-      window.removeEventListener("pointerdown", start);
-      window.removeEventListener("keydown", start);
-      window.removeEventListener("touchstart", start);
+      cleanupListeners();
       document.removeEventListener("visibilitychange", onVis);
       audio.pause();
       audio.src = "";
