@@ -11,7 +11,7 @@ export function BackgroundMusic() {
     const audio = new Audio("/khwabida.mp3");
     audio.loop = true;
     audio.preload = "auto";
-    audio.playsInline = true;
+    audio.setAttribute("playsinline", "");
     // Some mobile browsers need a non-zero volume at play() time.
     audio.volume = 0.55;
     audioRef.current = audio;
