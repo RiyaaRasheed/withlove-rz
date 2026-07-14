@@ -1,7 +1,7 @@
 import { motion, AnimatePresence } from "framer-motion";
 import { useEffect, useState } from "react";
 
-export function Loader({ onEnter }: { onEnter: () => void }) {
+export function Loader({ onEnter, playAudio }: { onEnter: () => void; playAudio: () => void }) {
   const [glow, setGlow] = useState(false);
   const [gone, setGone] = useState(false);
 
@@ -11,9 +11,11 @@ export function Loader({ onEnter }: { onEnter: () => void }) {
   }, []);
 
   const handleEnter = () => {
-    // Fire synchronously within the user gesture so the caller can start audio
-    onEnter();
+    // 1) Start audio SYNCHRONOUSLY inside the user gesture (mobile autoplay policy).
+    playAudio();
+    // 2) Then trigger fade-out and reveal.
     setGone(true);
+    onEnter();
   };
 
   return (
@@ -95,7 +97,7 @@ export function Loader({ onEnter }: { onEnter: () => void }) {
             <motion.button
               key="enter-btn"
               type="button"
-              onPointerDown={handleEnter}
+              onClick={handleEnter}
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0 }}
