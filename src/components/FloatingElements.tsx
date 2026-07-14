@@ -1,49 +1,64 @@
 import { useMemo } from "react";
 import { motion } from "framer-motion";
 
+// Deterministic pseudo-RNG so server and client render identical particles
+// (prevents React hydration mismatches).
+function createRng(seed: number) {
+  let s = seed;
+  return () => {
+    s = (s * 16807) % 2147483647;
+    return (s - 1) / 2147483646;
+  };
+}
+
 function seedDust(n: number) {
-  return Array.from({ length: n }, (_, i) => ({
-    id: i,
-    left: Math.random() * 100,
-    delay: Math.random() * 12,
-    duration: 14 + Math.random() * 18,
-    size: 0.6 + Math.random() * 1,
-    drift: (Math.random() - 0.5) * 40,
-    opacity: 0.4 + Math.random() * 0.5,
-  }));
+  return Array.from({ length: n }, (_, i) => {
+    const rng = createRng(i + 1);
+    return {
+      id: i,
+      left: rng() * 100,
+      delay: rng() * 12,
+      duration: 14 + rng() * 18,
+      size: 0.6 + rng() * 1,
+      drift: (rng() - 0.5) * 40,
+      opacity: 0.4 + rng() * 0.5,
+    };
+  });
 }
 
 function seedPetals(n: number) {
   // Distribute petals across horizontal bands to avoid clustering.
   return Array.from({ length: n }, (_, i) => {
-    const band = (i / n) * 100 + (Math.random() * (100 / n));
-    const depth = Math.random(); // 0 = far/soft, 1 = near/sharper
+    const rng = createRng(i + 1001);
+    const band = (i / n) * 100 + rng() * (100 / n);
+    const depth = rng(); // 0 = far/soft, 1 = near/sharper
     return {
       id: i,
       left: Math.min(98, Math.max(2, band)),
-      delay: Math.random() * 20,
-      duration: 26 + Math.random() * 18, // 26–44s slow float
-      size: 12 + Math.random() * 6,       // 12–18px
-      drift: (Math.random() - 0.5) * 60,  // gentle L/R drift
-      rotate: (Math.random() - 0.5) * 40, // subtle rotation
-      opacity: 0.25 + Math.random() * 0.2, // 0.25–0.45
-      blur: depth < 0.55 ? 1.2 + Math.random() * 1.4 : 0.2 + Math.random() * 0.3,
+      delay: rng() * 20,
+      duration: 26 + rng() * 18, // 26–44s slow float
+      size: 12 + rng() * 6,       // 12–18px
+      drift: (rng() - 0.5) * 60,  // gentle L/R drift
+      rotate: (rng() - 0.5) * 40, // subtle rotation
+      opacity: 0.85 + rng() * 0.15, // 0.85–1.0 elegant visibility
+      blur: depth < 0.55 ? 1.2 + rng() * 1.4 : 0.2 + rng() * 0.3,
       scale: 0.85 + depth * 0.3,
     };
   });
 }
 
 /**
- * Soft blush rose petal — desaturated, delicate, luxury feel.
+ * Soft blush rose petal — slightly brighter and more saturated so the petals
+ * stand out naturally against the warm beige background while staying elegant.
  */
 function Petal() {
   return (
     <svg viewBox="0 0 24 24" width="100%" height="100%" aria-hidden>
       <defs>
         <radialGradient id="petal-soft" cx="35%" cy="30%" r="80%">
-          <stop offset="0%" stopColor="#fbe6ea" stopOpacity="1" />
-          <stop offset="55%" stopColor="#efc4cc" stopOpacity="0.95" />
-          <stop offset="100%" stopColor="#c99aa4" stopOpacity="0.85" />
+          <stop offset="0%" stopColor="#fff0f3" stopOpacity="1" />
+          <stop offset="55%" stopColor="#f5c6ce" stopOpacity="0.97" />
+          <stop offset="100%" stopColor="#d48a96" stopOpacity="0.92" />
         </radialGradient>
       </defs>
       <path
