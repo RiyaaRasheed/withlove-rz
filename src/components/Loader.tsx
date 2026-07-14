@@ -97,7 +97,7 @@ export function Loader({ onEnter, playAudio }: { onEnter: () => void; playAudio:
             <motion.button
               key="enter-btn"
               type="button"
-              onPointerDown={handleEnter}
+              onClick={handleEnter}
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0 }}
