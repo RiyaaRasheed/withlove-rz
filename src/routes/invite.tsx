@@ -8,8 +8,8 @@ import { Countdown } from "../components/Countdown";
 import { EventCard } from "../components/EventCard";
 import { RSVPFlow } from "../components/RSVPFlow";
 import { Reveal } from "../components/Reveal";
-import { BackgroundMusic } from "../components/BackgroundMusic";
 import { motion } from "framer-motion";
+import { useRef } from "react";
 
 export const Route = createFileRoute("/invite")({
   component: InvitePage,
