@@ -27,32 +27,41 @@ function InvitePage() {
   const [loading, setLoading] = useState(true);
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
-  const handleEnter = () => {
-    // Must run synchronously inside the user gesture for mobile autoplay policies
-    let audio = audioRef.current;
-    if (!audio) {
-      audio = new Audio("/khwabida.mp3");
-      audio.loop = true;
-      audio.preload = "auto";
-      audio.setAttribute("playsinline", "");
-      audio.volume = 0.55;
-      audioRef.current = audio;
-    }
+  const playAudio = () => {
+    // Must run synchronously inside the user gesture for mobile autoplay policies.
+    // The <audio> element is already mounted in the DOM with preload="auto".
+    const audio = audioRef.current;
+    if (!audio) return;
     try {
+      audio.volume = 0.55;
+      audio.loop = true;
       const p = audio.play();
       if (p && typeof p.catch === "function") p.catch(() => {});
     } catch {
       /* ignore */
     }
-    // Fade out loader, then reveal invitation
-    setTimeout(() => setLoading(false), 700);
+  };
+
+  const handleEnter = () => {
+    // Reveal invitation on next tick so the audio.play() call has already fired
+    // synchronously inside the user gesture (in the button handler itself).
+    setLoading(false);
   };
 
   return (
     <>
+      {/* Hidden audio element mounted for the lifetime of the page */}
+      <audio
+        ref={audioRef}
+        src="/khwabida.mp3"
+        loop
+        preload="auto"
+        playsInline
+        style={{ display: "none" }}
+      />
       <AnimatedBackground />
       <FloatingElements />
-      {loading && <Loader onEnter={handleEnter} />}
+      {loading && <Loader onEnter={handleEnter} playAudio={playAudio} />}
 
       <div className="relative w-full flex justify-center" style={{ zIndex: 10 }}>
         <div className="w-full mx-auto px-4 sm:px-6 py-10 sm:py-16" style={{ maxWidth: 720 }}>
