@@ -1,29 +1,29 @@
-import { motion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
 import { useEffect, useState } from "react";
 
-export function Loader({ onDone }: { onDone: () => void }) {
+export function Loader({ onEnter }: { onEnter: () => void }) {
   const [glow, setGlow] = useState(false);
   const [gone, setGone] = useState(false);
 
   useEffect(() => {
-    const t1 = setTimeout(() => setGlow(true), 2400);
-    const t2 = setTimeout(() => setGone(true), 3400);
-    const t3 = setTimeout(onDone, 4000);
-    return () => {
-      clearTimeout(t1);
-      clearTimeout(t2);
-      clearTimeout(t3);
-    };
-  }, [onDone]);
+    const t = setTimeout(() => setGlow(true), 2400);
+    return () => clearTimeout(t);
+  }, []);
+
+  const handleEnter = () => {
+    // Fire synchronously within the user gesture so the caller can start audio
+    onEnter();
+    setGone(true);
+  };
 
   return (
     <motion.div
       className="fixed inset-0 z-[100] flex items-center justify-center px-4"
       style={{ background: "#F8F1E7", pointerEvents: gone ? "none" : "auto" }}
       animate={{ opacity: gone ? 0 : 1 }}
-      transition={{ duration: 0.6, ease: "easeInOut" }}
+      transition={{ duration: 0.7, ease: "easeInOut" }}
     >
-      <div className="relative flex flex-col items-center gap-4 w-full">
+      <div className="relative flex flex-col items-center gap-6 w-full">
         <motion.div
           className="relative w-full flex justify-center"
           animate={
@@ -79,6 +79,7 @@ export function Loader({ onDone }: { onDone: () => void }) {
             </motion.text>
           </svg>
         </motion.div>
+
         <motion.p
           className="font-label text-xs"
           style={{ color: "#8C7A6B", letterSpacing: "0.4em" }}
@@ -88,6 +89,37 @@ export function Loader({ onDone }: { onDone: () => void }) {
         >
           BISMILLAH
         </motion.p>
+
+        <AnimatePresence>
+          {glow && !gone && (
+            <motion.button
+              key="enter-btn"
+              type="button"
+              onPointerDown={handleEnter}
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.7, delay: 0.4, ease: "easeOut" }}
+              className="mt-2 font-label"
+              style={{
+                letterSpacing: "0.35em",
+                fontSize: "12px",
+                color: "#2B0306",
+                padding: "14px 34px",
+                background:
+                  "linear-gradient(135deg, #f7e7b8 0%, #e6c674 35%, #c9a35a 60%, #a67c2a 100%)",
+                border: "1px solid rgba(201,163,90,0.6)",
+                borderRadius: "999px",
+                boxShadow:
+                  "0 6px 20px rgba(201,163,90,0.35), inset 0 1px 0 rgba(255,255,255,0.5)",
+                cursor: "pointer",
+                WebkitTapHighlightColor: "transparent",
+              }}
+            >
+              ENTER INVITATION
+            </motion.button>
+          )}
+        </AnimatePresence>
       </div>
     </motion.div>
   );

@@ -8,8 +8,8 @@ import { Countdown } from "../components/Countdown";
 import { EventCard } from "../components/EventCard";
 import { RSVPFlow } from "../components/RSVPFlow";
 import { Reveal } from "../components/Reveal";
-import { BackgroundMusic } from "../components/BackgroundMusic";
 import { motion } from "framer-motion";
+import { useRef } from "react";
 
 export const Route = createFileRoute("/invite")({
   component: InvitePage,
@@ -25,13 +25,34 @@ export const Route = createFileRoute("/invite")({
 
 function InvitePage() {
   const [loading, setLoading] = useState(true);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+
+  const handleEnter = () => {
+    // Must run synchronously inside the user gesture for mobile autoplay policies
+    let audio = audioRef.current;
+    if (!audio) {
+      audio = new Audio("/khwabida.mp3");
+      audio.loop = true;
+      audio.preload = "auto";
+      audio.setAttribute("playsinline", "");
+      audio.volume = 0.55;
+      audioRef.current = audio;
+    }
+    try {
+      const p = audio.play();
+      if (p && typeof p.catch === "function") p.catch(() => {});
+    } catch {
+      /* ignore */
+    }
+    // Fade out loader, then reveal invitation
+    setTimeout(() => setLoading(false), 700);
+  };
 
   return (
     <>
       <AnimatedBackground />
       <FloatingElements />
-      <BackgroundMusic />
-      {loading && <Loader onDone={() => setLoading(false)} />}
+      {loading && <Loader onEnter={handleEnter} />}
 
       <div className="relative w-full flex justify-center" style={{ zIndex: 10 }}>
         <div className="w-full mx-auto px-4 sm:px-6 py-10 sm:py-16" style={{ maxWidth: 720 }}>
