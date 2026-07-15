@@ -25,36 +25,60 @@ export const Route = createFileRoute("/invite")({
 
 function InvitePage() {
   const [loading, setLoading] = useState(true);
+  const [dismissed, setDismissed] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
   const handleEnter = () => {
-    // Must run synchronously inside the user gesture for mobile autoplay policies
-    let audio = audioRef.current;
-    if (!audio) {
-      audio = new Audio("/khwabida.mp3");
-      audio.loop = true;
-      audio.preload = "auto";
-      audio.setAttribute("playsinline", "");
-      audio.volume = 0.55;
-      audioRef.current = audio;
+    // MUST run synchronously inside the user gesture for mobile autoplay
+    const audio = audioRef.current;
+    if (audio) {
+      try {
+        audio.muted = false;
+        audio.volume = 0.55;
+        const p = audio.play();
+        if (p && typeof p.catch === "function") p.catch(() => {});
+      } catch {
+        /* ignore */
+      }
     }
-    try {
-      const p = audio.play();
-      if (p && typeof p.catch === "function") p.catch(() => {});
-    } catch {
-      /* ignore */
-    }
-    // Fade out loader, then reveal invitation
-    setTimeout(() => setLoading(false), 700);
   };
+
+  const contentInert = !dismissed;
 
   return (
     <>
       <AnimatedBackground />
       <FloatingElements />
-      {loading && <Loader onEnter={handleEnter} />}
+      <audio
+        ref={audioRef}
+        src="/khwabida.mp3"
+        loop
+        preload="auto"
+        playsInline
+        style={{ display: "none" }}
+      />
 
-      <div className="relative w-full flex justify-center" style={{ zIndex: 10 }}>
+      {loading && (
+        <Loader
+          onEnter={handleEnter}
+          onDismissed={() => {
+            setDismissed(true);
+            setLoading(false);
+          }}
+        />
+      )}
+
+      <div
+        className="relative w-full flex justify-center"
+        style={{
+          zIndex: 10,
+          pointerEvents: contentInert ? "none" : "auto",
+          userSelect: contentInert ? "none" : "auto",
+          WebkitUserSelect: contentInert ? "none" : "auto",
+        }}
+        aria-hidden={contentInert}
+      >
+
         <div className="w-full mx-auto px-4 sm:px-6 py-10 sm:py-16" style={{ maxWidth: 720 }}>
           {/* HERO */}
           <div className="flex flex-col items-center text-center gap-4 sm:gap-6">
