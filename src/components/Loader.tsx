@@ -1,7 +1,13 @@
-import { motion, AnimatePresence } from "framer-motion";
-import { useEffect, useState } from "react";
+import { motion } from "framer-motion";
+import { useEffect, useState, type PointerEvent as ReactPointerEvent } from "react";
 
-export function Loader({ onEnter }: { onEnter: () => void }) {
+export function Loader({
+  onEnter,
+  onDismissed,
+}: {
+  onEnter: (e: ReactPointerEvent<HTMLButtonElement>) => void;
+  onDismissed?: () => void;
+}) {
   const [glow, setGlow] = useState(false);
   const [gone, setGone] = useState(false);
 
@@ -10,18 +16,38 @@ export function Loader({ onEnter }: { onEnter: () => void }) {
     return () => clearTimeout(t);
   }, []);
 
-  const handleEnter = () => {
-    // Fire synchronously within the user gesture so the caller can start audio
-    onEnter();
+  const handlePointerDown = (e: ReactPointerEvent<HTMLButtonElement>) => {
+    e.stopPropagation();
+    // Fire synchronously within the user gesture so caller can start audio
+    onEnter(e);
     setGone(true);
   };
 
   return (
     <motion.div
-      className="fixed inset-0 z-[100] flex items-center justify-center px-4"
-      style={{ background: "#F8F1E7", pointerEvents: gone ? "none" : "auto" }}
+      className="fixed inset-0 flex items-center justify-center px-4"
+      style={{
+        background: "#F8F1E7",
+        zIndex: 2147483000,
+        pointerEvents: "auto",
+        userSelect: "none",
+        WebkitUserSelect: "none",
+        touchAction: "manipulation",
+      }}
+      initial={{ opacity: 1 }}
       animate={{ opacity: gone ? 0 : 1 }}
       transition={{ duration: 0.7, ease: "easeInOut" }}
+      onAnimationComplete={() => {
+        if (gone) onDismissed?.();
+      }}
+      onPointerDownCapture={(e) => {
+        // Block all pointer events on anything behind the loader
+        const target = e.target as HTMLElement;
+        if (!target.closest("[data-enter-button]")) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+      }}
     >
       <div className="relative flex flex-col items-center gap-6 w-full">
         <motion.div
@@ -90,36 +116,37 @@ export function Loader({ onEnter }: { onEnter: () => void }) {
           BISMILLAH
         </motion.p>
 
-        <AnimatePresence>
-          {glow && !gone && (
-            <motion.button
-              key="enter-btn"
-              type="button"
-              onPointerDown={handleEnter}
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.7, delay: 0.4, ease: "easeOut" }}
-              className="mt-2 font-label"
-              style={{
-                letterSpacing: "0.35em",
-                fontSize: "12px",
-                color: "#2B0306",
-                padding: "14px 34px",
-                background:
-                  "linear-gradient(135deg, #f7e7b8 0%, #e6c674 35%, #c9a35a 60%, #a67c2a 100%)",
-                border: "1px solid rgba(201,163,90,0.6)",
-                borderRadius: "999px",
-                boxShadow:
-                  "0 6px 20px rgba(201,163,90,0.35), inset 0 1px 0 rgba(255,255,255,0.5)",
-                cursor: "pointer",
-                WebkitTapHighlightColor: "transparent",
-              }}
-            >
-              ENTER INVITATION
-            </motion.button>
-          )}
-        </AnimatePresence>
+        {glow && !gone && (
+          <motion.button
+            key="enter-btn"
+            type="button"
+            data-enter-button
+            onPointerDown={handlePointerDown}
+            onClick={(e) => e.stopPropagation()}
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.7, delay: 0.4, ease: "easeOut" }}
+            className="mt-2 font-label"
+            style={{
+              letterSpacing: "0.35em",
+              fontSize: "12px",
+              color: "#2B0306",
+              padding: "14px 34px",
+              background:
+                "linear-gradient(135deg, #f7e7b8 0%, #e6c674 35%, #c9a35a 60%, #a67c2a 100%)",
+              border: "1px solid rgba(201,163,90,0.6)",
+              borderRadius: "999px",
+              boxShadow:
+                "0 6px 20px rgba(201,163,90,0.35), inset 0 1px 0 rgba(255,255,255,0.5)",
+              cursor: "pointer",
+              WebkitTapHighlightColor: "transparent",
+              touchAction: "manipulation",
+              pointerEvents: "auto",
+            }}
+          >
+            ENTER INVITATION
+          </motion.button>
+        )}
       </div>
     </motion.div>
   );
