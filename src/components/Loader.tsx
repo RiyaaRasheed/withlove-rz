@@ -45,7 +45,6 @@ export function Loader({
     // Fire FIRST, synchronously inside the gesture, before event cleanup or animation.
     const result = onEnter(e);
 
-    e.preventDefault();
     e.stopPropagation();
 
     if (result && typeof result.then === "function") {
