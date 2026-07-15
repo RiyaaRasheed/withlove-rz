@@ -1,26 +1,63 @@
 import { motion } from "framer-motion";
-import { useEffect, useState, type PointerEvent as ReactPointerEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type MouseEvent as ReactMouseEvent,
+  type PointerEvent as ReactPointerEvent,
+  type TouchEvent as ReactTouchEvent,
+} from "react";
+
+type EnterEvent =
+  | ReactPointerEvent<HTMLButtonElement>
+  | ReactMouseEvent<HTMLButtonElement>
+  | ReactTouchEvent<HTMLButtonElement>
+  | ReactKeyboardEvent<HTMLButtonElement>;
+
+type EnterResult = void | Promise<void>;
 
 export function Loader({
   onEnter,
   onDismissed,
 }: {
-  onEnter: (e: ReactPointerEvent<HTMLButtonElement>) => void;
+  onEnter: (e: EnterEvent) => EnterResult;
   onDismissed?: () => void;
 }) {
   const [glow, setGlow] = useState(false);
   const [gone, setGone] = useState(false);
+  const pendingRef = useRef(false);
+  const exitingRef = useRef(false);
 
   useEffect(() => {
     const t = setTimeout(() => setGlow(true), 2400);
     return () => clearTimeout(t);
   }, []);
 
-  const handlePointerDown = (e: ReactPointerEvent<HTMLButtonElement>) => {
-    e.stopPropagation();
-    // Fire synchronously within the user gesture so caller can start audio
-    onEnter(e);
+  const beginExit = () => {
+    if (exitingRef.current) return;
+    exitingRef.current = true;
     setGone(true);
+  };
+
+  const handleEnterGesture = (e: EnterEvent) => {
+    if (exitingRef.current || pendingRef.current) return;
+
+    // Fire FIRST, synchronously inside the gesture, before event cleanup or animation.
+    const result = onEnter(e);
+
+    e.stopPropagation();
+
+    if (result && typeof result.then === "function") {
+      pendingRef.current = true;
+      result.then(beginExit).catch(() => {
+        pendingRef.current = false;
+        // Keep the button mounted so click/touch/next tap can retry playback.
+      });
+      return;
+    }
+
+    beginExit();
   };
 
   return (
@@ -121,8 +158,12 @@ export function Loader({
             key="enter-btn"
             type="button"
             data-enter-button
-            onPointerDown={handlePointerDown}
-            onClick={(e) => e.stopPropagation()}
+            onPointerDown={handleEnterGesture}
+            onTouchStart={handleEnterGesture}
+            onClick={handleEnterGesture}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") handleEnterGesture(e);
+            }}
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.7, delay: 0.4, ease: "easeOut" }}

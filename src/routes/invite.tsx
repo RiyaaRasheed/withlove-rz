@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CONTENT } from "../lib/content";
 import { AnimatedBackground } from "../components/AnimatedBackground";
 import { FloatingElements } from "../components/FloatingElements";
@@ -9,7 +9,6 @@ import { EventCard } from "../components/EventCard";
 import { RSVPFlow } from "../components/RSVPFlow";
 import { Reveal } from "../components/Reveal";
 import { motion } from "framer-motion";
-import { useRef } from "react";
 
 export const Route = createFileRoute("/invite")({
   component: InvitePage,
@@ -27,19 +26,127 @@ function InvitePage() {
   const [loading, setLoading] = useState(true);
   const [dismissed, setDismissed] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const playbackStartedRef = useRef(false);
+  const fallbackCleanupRef = useRef<(() => void) | null>(null);
 
-  const handleEnter = () => {
-    // MUST run synchronously inside the user gesture for mobile autoplay
-    const audio = audioRef.current;
-    if (audio) {
+  const removePlaybackFallback = () => {
+    fallbackCleanupRef.current?.();
+    fallbackCleanupRef.current = null;
+  };
+
+  const installPlaybackFallback = () => {
+    if (fallbackCleanupRef.current) return;
+
+    const events: Array<keyof WindowEventMap> = ["pointerdown", "touchstart", "click"];
+    const retry = () => {
+      const audio = audioRef.current;
+      if (!audio || playbackStartedRef.current) return;
+
       try {
         audio.muted = false;
+        audio.defaultMuted = false;
         audio.volume = 0.55;
-        const p = audio.play();
-        if (p && typeof p.catch === "function") p.catch(() => {});
-      } catch {
-        /* ignore */
+        const result = audio.play();
+
+        if (result && typeof result.then === "function") {
+          result
+            .then(() => {
+              playbackStartedRef.current = true;
+              removePlaybackFallback();
+            })
+            .catch((error) => {
+              console.error("Background music fallback failed to start:", error);
+            });
+          return;
+        }
+
+        playbackStartedRef.current = true;
+        removePlaybackFallback();
+      } catch (error) {
+        console.error("Background music fallback failed to start:", error);
       }
+    };
+
+    events.forEach((eventName) => {
+      window.addEventListener(eventName, retry, true);
+      document.addEventListener(eventName, retry as EventListener, true);
+    });
+
+    fallbackCleanupRef.current = () => {
+      events.forEach((eventName) => {
+        window.removeEventListener(eventName, retry, true);
+        document.removeEventListener(eventName, retry as EventListener, true);
+      });
+    };
+  };
+
+  useEffect(() => {
+    const audio = audioRef.current;
+    if (!audio) return undefined;
+
+    audio.loop = true;
+    audio.preload = "auto";
+    audio.volume = 0.55;
+    audio.load();
+
+    const onVisibilityChange = () => {
+      if (!playbackStartedRef.current) return;
+
+      if (document.hidden) {
+        audio.pause();
+        return;
+      }
+
+      audio.play().catch((error) => {
+        console.error("Background music resume failed:", error);
+        installPlaybackFallback();
+      });
+    };
+
+    document.addEventListener("visibilitychange", onVisibilityChange);
+
+    return () => {
+      removePlaybackFallback();
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+      audio.pause();
+    };
+  }, []);
+
+  const handleEnter = () => {
+    const audio = audioRef.current;
+    if (!audio) return Promise.reject(new Error("Background audio element is not mounted."));
+
+    if (playbackStartedRef.current && !audio.paused) return undefined;
+
+    try {
+      audio.muted = false;
+      audio.defaultMuted = false;
+      audio.volume = 0.55;
+
+      // IMPORTANT: this is the first side effect from the button gesture.
+      // It must stay before animation/state updates so Android/iOS allow playback.
+      const result = audio.play();
+
+      if (result && typeof result.then === "function") {
+        return result
+          .then(() => {
+            playbackStartedRef.current = true;
+            removePlaybackFallback();
+          })
+          .catch((error) => {
+            console.error("Background music failed to start:", error);
+            installPlaybackFallback();
+            throw error;
+          });
+      }
+
+      playbackStartedRef.current = true;
+      removePlaybackFallback();
+      return undefined;
+    } catch (error) {
+      console.error("Background music failed to start:", error);
+      installPlaybackFallback();
+      return Promise.reject(error);
     }
   };
 
@@ -51,12 +158,21 @@ function InvitePage() {
       <FloatingElements />
       <audio
         ref={audioRef}
-        src="/khwabida.mp3"
         loop
         preload="auto"
         playsInline
-        style={{ display: "none" }}
-      />
+        style={{
+          position: "fixed",
+          width: 1,
+          height: 1,
+          opacity: 0,
+          pointerEvents: "none",
+          left: -9999,
+          top: -9999,
+        }}
+      >
+        <source src="/khwabida.mp3" type="audio/mpeg" />
+      </audio>
 
       {loading && (
         <Loader
