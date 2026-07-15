@@ -55,10 +55,9 @@ function InvitePage() {
         loop
         preload="auto"
         playsInline
-        // @ts-expect-error non-standard but harmless
-        webkit-playsinline="true"
         style={{ display: "none" }}
       />
+
       {loading && (
         <Loader
           onEnter={handleEnter}
