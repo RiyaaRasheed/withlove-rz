@@ -26,6 +26,7 @@ export function Loader({
 }) {
   const [glow, setGlow] = useState(false);
   const [gone, setGone] = useState(false);
+  const pendingRef = useRef(false);
   const exitingRef = useRef(false);
 
   useEffect(() => {
@@ -40,7 +41,7 @@ export function Loader({
   };
 
   const handleEnterGesture = (e: EnterEvent) => {
-    if (exitingRef.current) return;
+    if (exitingRef.current || pendingRef.current) return;
 
     // Fire FIRST, synchronously inside the gesture, before event cleanup or animation.
     const result = onEnter(e);
@@ -48,7 +49,9 @@ export function Loader({
     e.stopPropagation();
 
     if (result && typeof result.then === "function") {
+      pendingRef.current = true;
       result.then(beginExit).catch(() => {
+        pendingRef.current = false;
         // Keep the button mounted so click/touch/next tap can retry playback.
       });
       return;
